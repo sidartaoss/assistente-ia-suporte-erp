@@ -1,6 +1,8 @@
 from pathlib import Path
 import hashlib
 import urllib.request
+import shutil
+from http.client import HTTPException
 
 ROOT = Path(__file__).resolve().parent
 MODELS = ROOT / ".models"
@@ -18,15 +20,22 @@ def valid(file, digest):
         return hashlib.file_digest(data, "sha256").hexdigest() == digest
 
 
-if __name__ == "__main__":
+def preparar():
     MODELS.mkdir(exist_ok=True)
     for name, digest in FILES.items():
         target = MODELS / Path(name).name
         if not valid(target, digest):
             url = f"https://huggingface.co/Xenova/multilingual-e5-small/resolve/{REV}/{name}"
             temp = target.with_suffix(".part")
-            urllib.request.urlretrieve(url, temp)
+            try:
+                with urllib.request.urlopen(url, timeout=25) as origem, temp.open("wb") as destino:
+                    shutil.copyfileobj(origem, destino)
+            except HTTPException as erro:
+                raise OSError("Download interrompido") from erro
             if not valid(temp, digest):
                 raise ValueError(f"Arquivo inválido: {name}")
             temp.replace(target)
-        print(target.name, "OK")
+
+
+if __name__ == "__main__":
+    preparar()

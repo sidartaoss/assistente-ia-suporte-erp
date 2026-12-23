@@ -5,7 +5,9 @@ from streamlit.testing.v1 import AppTest
 
 class TestInterface(unittest.TestCase):
     def test_historico(self):
-        app = AppTest.from_file("app.py", default_timeout=90).run()
+        app = AppTest.from_file("app.py", default_timeout=90)
+        app.secrets['ERP_AMBIENTE'] = 'local'
+        app.run()
         self.assertTrue(app.toggle[0].value)
         app.toggle[0].set_value(False).run()
         app.button(key="ex0").click().run()
@@ -36,7 +38,9 @@ class TestInterface(unittest.TestCase):
 
 
     def test_retorno_ia_e_fonte(self):
-        app = AppTest.from_file("app.py", default_timeout=90).run()
+        app = AppTest.from_file("app.py", default_timeout=90)
+        app.secrets['ERP_AMBIENTE'] = 'local'
+        app.run()
         with patch("suporte.sintetizar", return_value="Clique em Tornar principal [1]") as modelo:
             app.chat_input[0].set_value("Como trocar o endereço principal?").run()
             self.assertFalse(app.exception)

@@ -1,3 +1,5 @@
+import os
+import nuvem
 from datetime import datetime
 from time import perf_counter
 
@@ -11,9 +13,20 @@ st.html(suporte.ROOT / "estilo.css")
 assinatura = sincronizar()
 
 
+def config(nome):
+    try:
+        return str(st.secrets.get(nome, os.getenv(nome, ""))).strip()
+    except FileNotFoundError:
+        return os.getenv(nome, "").strip()
+
+
+cloud = config("ERP_AMBIENTE").lower() == "cloud"
+chave = config("GROQ_API_KEY") if cloud else ""
+
+
 @st.cache_resource(max_entries=1)
-def carregar(versao):
-    busca = suporte.Busca()
+def carregar(versao, cloud):
+    busca = suporte.Busca(cloud=cloud)
     if busca.assinatura != versao:
         raise RuntimeError("A base mudou. Atualize a página.")
     return busca
@@ -32,14 +45,16 @@ def exibir(item):
         if item.get("versao") != assinatura:
             st.caption("Resposta anterior à atualização da base. Refaça a pergunta para atualizar.")
         if modo == "Indisponível":
-            st.warning("Ollama indisponível. Veja o texto original do manual.")
+            st.warning("IA indisponível. Veja o texto original do manual.")
+        if modo == "Limite atingido":
+            st.warning("Limite de consultas com IA atingido. Exibindo o manual.")
         if modo == "Trecho verificado":
             st.caption("Para preservar a precisão da resposta, apresentamos o procedimento original da documentação.")
         docs = item["docs"]
         if not docs:
             st.info(item["texto"])
             return
-        if modo == "IA local":
+        if modo in ("IA local", "Groq"):
             st.text(item["texto"])
         else:
             for n, (_, _, texto) in enumerate(docs, 1):
@@ -50,9 +65,9 @@ def exibir(item):
         with st.expander(f"Conferir fontes ({len(fontes)})"):
             for grupo in fontes:
                 linhas, ancora = link(grupo)
-                ids = " ".join(f"[{d[0]}]" for d in grupo) if modo == "IA local" else ""
+                ids = " ".join(f"[{d[0]}]" for d in grupo) if modo in ("IA local", "Groq") else ""
                 st.markdown(f"**{ids} {grupo[0][2]}** · [{linhas} ↗]({suporte.URL}{ancora})")
-                if modo == "IA local":
+                if modo in ("IA local", "Groq"):
                     for _, _, _, t in grupo:
                         st.text(suporte.limpar(t))
 
@@ -64,18 +79,29 @@ if "conversas" not in estado:
 
 with st.sidebar:
     st.subheader("Suporte ERP Delphi")
-    gerar = st.toggle("Respostas com IA local", value=True)
-    status = suporte.situacao_ollama()
-    cor = "#007354" if status == "Ollama conectado" else "#944314"
+    if cloud:
+        if "limite" not in estado:
+            estado.limite = nuvem.Limite(3, 20)
+        st.caption("A pergunta é processada na nuvem. Ao ativar a IA, você permite enviar a pergunta atual e trechos do manual à Groq. Evite dados pessoais ou confidenciais.")
+        gerar = st.toggle("Usar IA da Groq", value=False, disabled=not chave) and bool(chave)
+        status = "Groq configurada" if chave else "Somente manual"
+        detalhe = "GPT-OSS 20B · Groq" if gerar else "Consulta documental"
+        if carregar(assinatura, cloud).db is None:
+            st.warning("Modelo de busca indisponível. Busca por palavras com BM25.")
+    else:
+        gerar = st.toggle("Respostas com IA local", value=True)
+        status = suporte.situacao_ollama()
+        detalhe = "Qwen3 1.7B · ChromaDB + BM25<br>Processamento local"
+    cor = "#007354" if status in ("Ollama conectado", "Groq configurada") else "#944314"
     st.html(f'<div class="ambiente"><strong style="color:{cor}">● {status}</strong>'
-            f'Qwen3 1.7B · ChromaDB + BM25<br>Processamento local<br>'
+            f'{detalhe}<br>'
             f'Assistente v{suporte.VERSAO} · ERP v2.10.0<br>Índice {assinatura[1][:8]}</div>')
-    a, b = st.columns(2)
+    a, b = (st, None) if cloud else st.columns(2)
     a.link_button("Manual ↗", suporte.URL, width="stretch")
-    if b.button("Atualizar", help="Recriar o índice e verificar o Ollama", width="stretch"):
+    if not cloud and b.button("Atualizar", help="Recriar o índice e verificar o Ollama", width="stretch"):
         carregar.clear()
         with st.spinner("Recriando índice…"):
-            carregar(assinatura)
+            carregar(assinatura, cloud)
         st.toast("Índice atualizado")
     if st.button("Nova conversa", icon=":material/add:", type="primary", width="stretch"):
         if estado.conversas[estado.ativa]:
@@ -129,7 +155,8 @@ if pergunta:
         st.text(pergunta)
     inicio = perf_counter()
     with st.spinner("Consultando o manual e preparando a resposta…", show_time=True):
-        resultado = suporte.responder(carregar(assinatura), pergunta, gerar)
+        resultado = suporte.responder(carregar(assinatura, cloud), pergunta, gerar,
+                                     cloud=cloud, chave=chave, sessao=estado.get("limite"))
     historico.append(dict(**resultado, versao=assinatura, pergunta=pergunta, hora=datetime.now().strftime("%H:%M"),
                          segundos=perf_counter()-inicio))
     st.rerun()

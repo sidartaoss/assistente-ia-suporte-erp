@@ -54,7 +54,9 @@ class TestApresentacao(unittest.TestCase):
 class TestTela(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = AppTest.from_file("app.py", default_timeout=120).run()
+        cls.app = AppTest.from_file("app.py", default_timeout=120)
+        cls.app.secrets["ERP_AMBIENTE"] = "local"
+        cls.app.run()
 
     def perguntar(self, pergunta):
         self.app.chat_input[0].set_value(pergunta).run()
