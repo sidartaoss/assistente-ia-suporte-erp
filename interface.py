@@ -50,6 +50,8 @@ def nome_conversa(conversa):
 
 
 CORES = {
+    "Groq": ("#006849", "#def7ec"),
+    "Limite atingido": ("#854409", "#fff0cf"),
     "IA local": ("#006849", "#def7ec"),
     "Documentação": ("#184d97", "#e8f1ff"),
     "Procedimento original": ("#184d97", "#e8f1ff"),

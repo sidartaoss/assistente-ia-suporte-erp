@@ -8,9 +8,13 @@
 .meta {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;color:#496079;font-size:.85rem}
 .meta b {padding:.2rem .65rem;border-radius:12px;font-size:.8rem}
 [data-testid="stChatMessage"] {border-radius:14px;padding:.9rem}
-[data-testid="stCaptionContainer"] p {color:#475f76;line-height:1.4}
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] p,
+[data-testid="stCaptionContainer"] span {color:#3c5269 !important;line-height:1.45}
+[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {min-height:2.5rem;height:2.5rem}
+[data-testid="stSidebar"] h3 {padding-top:.35rem}
 [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {gap:.55rem}
-[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-top:2.6rem}
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-top:.65rem !important}
 [data-testid="stSidebar"] button p {font-size:.89rem;text-align:left}
 [data-testid="stSidebar"] button:disabled {background:#e0efff;border-color:#95bce5;color:#154878;opacity:1}
 [data-testid="stSidebar"] button:disabled p {color:#154878;font-weight:600}

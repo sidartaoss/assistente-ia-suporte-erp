@@ -2,7 +2,8 @@ import json
 import hashlib
 from pathlib import Path
 import re
-import subprocess
+import nuvem
+import preparar
 import unicodedata
 from urllib.request import Request, urlopen
 
@@ -15,7 +16,7 @@ from tokenizers import Tokenizer
 
 from preparar import ROOT, MODELS
 
-VERSAO = "1.0.0"
+VERSAO = "1.1.0"
 CODIGO = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 REV = "53de47913615f7829d8429b74a073a27a3086464"
 URL = f"https://github.com/sidartaoss/erp-gestao-empresarial-delphi/blob/{REV}/README.md"
@@ -28,8 +29,10 @@ def termos(texto):
 
 
 def trechos():
-    repo = ROOT.parent / "ERP_Financeiro"
-    md = subprocess.check_output(["git", "-C", str(repo), "show", f"{REV}:README.md"]).decode("utf-8-sig")
+    conteudo = (ROOT / "docs" / "manual-erp.md").read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(conteudo).hexdigest() != "f09d8ffb8a6df1d9844f70d218e1610ced83e9cfbe94cc0db85fec26175a8296":
+        raise ValueError("O manual não corresponde à revisão configurada.")
+    md = conteudo.decode("utf-8-sig")
     secao = modulo = ""
     bloco = False
     resumo = ""
@@ -80,20 +83,30 @@ def ambigua(pergunta):
 
 
 class Busca:
-    def __init__(self):
+    def __init__(self, cloud=False):
         self.docs = list(trechos())
-        self.tok = Tokenizer.from_file(str(MODELS / "tokenizer.json"))
-        self.tok.enable_truncation(max_length=512)
-        self.model = ort.InferenceSession(str(MODELS / "model_quantized.onnx"),
-                                          providers=["CPUExecutionProvider"])
-        self.client = chromadb.EphemeralClient(Settings(anonymized_telemetry=False))
         self.assinatura = (REV, CODIGO)
-        self.db = self.client.get_or_create_collection("erp_" + REV + "_" + CODIGO[:16], embedding_function=None,
-                                                        metadata={"hnsw:space": "cosine"})
         textos = [f"{s}. {t} {ALIASES.get(i, '')}" for i, s, t in self.docs]
         self.por_linha = {d[0]: d for d in self.docs}
         self.tokens = list(map(termos, textos))
         self.bm = BM25Okapi(self.tokens)
+        self.db = None
+        if cloud:
+            try:
+                preparar.preparar()
+            except (OSError, ValueError):
+                return  # BM25 permanece disponível sem download do modelo.
+        opcoes = ort.SessionOptions()
+        opcoes.intra_op_num_threads = 2
+        opcoes.inter_op_num_threads = 1
+        opcoes.enable_cpu_mem_arena = not cloud
+        self.tok = Tokenizer.from_file(str(MODELS / "tokenizer.json"))
+        self.tok.enable_truncation(max_length=512)
+        self.model = ort.InferenceSession(str(MODELS / "model_quantized.onnx"),
+                                          sess_options=opcoes, providers=["CPUExecutionProvider"])
+        self.client = chromadb.EphemeralClient(Settings(anonymized_telemetry=False))
+        self.db = self.client.get_or_create_collection("erp_" + REV + "_" + CODIGO[:16], embedding_function=None,
+                                                        metadata={"hnsw:space": "cosine"})
         self.db.upsert(ids=list(map(str, range(len(textos)))), documents=textos,
                        embeddings=[self.vetor("passage: " + t) for t in textos])
 
@@ -116,14 +129,19 @@ class Busca:
             return [d for d in self.docs if d[2].startswith("Rejeição " + codigos[0] + " —")][:1]
         if not palavras:
             return []
-        r = self.db.query(query_embeddings=[self.vetor("query: " + pergunta)],
+        if self.db is None:
+            palavras.discard("funciona")
+            pares = ((i, 0) for i in range(len(self.docs)))
+        else:
+            r = self.db.query(query_embeddings=[self.vetor("query: " + pergunta)],
                           n_results=len(self.docs), include=["distances"])
+            pares = zip(r["ids"][0], r["distances"][0])
         bm = self.bm.get_scores(list(palavras))
         candidatos = []
-        for idx, dist in zip(r["ids"][0], r["distances"][0]):
+        for idx, dist in pares:
             i = int(idx)
             comuns = palavras.intersection(self.tokens[i])
-            if len(comuns) < max(1, len(palavras) * .4) or dist > .27:
+            if len(comuns) < max(1, len(palavras) * (.7 if self.db is None else .4)) or dist > .27:
                 continue
             corpo = termos(self.docs[i][2])
             bonus = 2 * len(comuns.intersection(corpo))
@@ -163,44 +181,76 @@ def sintetizar(pergunta, docs, modelo):
 MODELO = "qwen3:1.7b"
 
 
-def verificar(texto, docs):
+def motivo_rejeicao(texto, docs):
+    if not texto:
+        return "Resposta vazia, incompleta ou sem base"
     refs = set(re.findall(r"\[(\d+)\]", texto))
     if refs != {str(i+1) for i in range(len(docs))}:
-        return False
+        return "Referências incorretas"
     fonte = " ".join(d[2] for d in docs)
     sem_refs = re.sub(r"\[\d+\]", "", texto)
     numeros = set(re.findall(r"\d+(?:[,.]\d+)*", sem_refs))
     if not numeros.issubset(re.findall(r"\d+(?:[,.]\d+)*", fonte)):
-        return False
+        return "Número ausente na fonte"
     # Não omitir a justificativa nem a confirmação em um estorno.
     if "Confirmar estorno" in fonte and not all(
             t in texto.lower() for t in ("justificativa", "confirmar estorno")):
-        return False
+        return "Estorno incompleto"
+    # Evite que uma síntese lexicalmente próxima suprima condições de uso.
+    linhas = {d[0] for d in docs}
+    resposta = sem_refs.casefold()
+    if 528 in linhas and not all(t in resposta for t in ("cpf", "cnpj", "em aberto")):
+        return "Condições do boleto incompletas"
+    if 159 in linhas and not ("data final" in resposta and
+                              ("vazia" in resposta or "em branco" in resposta)):
+        return "Vigência sem orientação sobre a data final"
+    if 385 in linhas and not all(t in resposta for t in
+                                ("informar baixa parcial", "revisar baixa", "total atualizado")):
+        return "Baixa sem aviso de quitação integral"
     tokens = set(termos(sem_refs))
-    return bool(tokens) and len(tokens.intersection(termos(fonte))) >= .65 * len(tokens)
+    if not tokens or len(tokens.intersection(termos(fonte))) < .65 * len(tokens):
+        return "Vocabulário distante do manual"
+    return ""
 
 
-def responder(busca, pergunta, gerar):
+def verificar(texto, docs):
+    return not motivo_rejeicao(texto, docs)
+
+
+def normalizar_sintese(texto):
+    texto = re.sub(r"`([^`\n]+)`", r"\1", texto)
+    return re.sub(r"\*\*([^*\n]+)\*\*", r"\1", texto).strip()
+
+
+def responder(busca, pergunta, gerar, *, cloud=False, chave="", sessao=None):
     if ambigua(pergunta):
         return dict(modo="Esclarecer", texto="Qual é o módulo e o que você deseja fazer? Informe também o documento ou a mensagem de erro, sem dados pessoais.", docs=[])
     docs = busca.consultar(pergunta)
     if not docs:
         return dict(modo="Sem fonte", texto="Não encontrei documentação suficiente para responder. Confira o termo ou o código informado.", docs=[])
+    motivo = ""
     modo = "Documentação"
     # A revisão fixa combina condições distintas nestes procedimentos.
     # Preserve a íntegra para não inverter bloqueios ou omitir passos obrigatórios.
-    if gerar and any(d[0] in {23, 202, 261, 268, 277, 413, 414, 415, 452} for d in docs):
+    if gerar and any(d[2].startswith("Rejeição ") or d[0] in {23, 202, 261, 268, 277, 413, 414, 415, 452} for d in docs):
         modo = "Procedimento original"
     elif gerar:
         try:
-            texto = sintetizar(pergunta, docs, MODELO)
-            if verificar(texto, docs):
-                return dict(modo="IA local", texto=texto, docs=docs)
+            if cloud:
+                texto = nuvem.gerar(pergunta, docs, chave, sessao or nuvem.Limite())
+            else:
+                texto = sintetizar(pergunta, docs, MODELO)
+            texto = normalizar_sintese(texto)
+            motivo = motivo_rejeicao(texto, docs)
+            if not motivo:
+                return dict(modo="Groq" if cloud else "IA local", texto=texto, docs=docs)
             modo = "Trecho verificado"
+        except nuvem.Cota:
+            modo = "Limite atingido"
         except (OSError, ValueError, KeyError, TypeError):
             modo = "Indisponível"
     texto = "\n\n".join(limpar(d[2]) for d in docs)
-    return dict(modo=modo, texto=texto, docs=docs)
+    return dict(modo=modo, texto=texto, docs=docs, motivo=motivo)
 
 def limpar(texto):
     return re.sub(r"^(?:\d+\.|-)\s+", "", texto)
