@@ -1,0 +1,20 @@
+.block-container {padding-top:3.4rem;max-width:56rem;padding-bottom:6rem}
+.hero {background:linear-gradient(110deg,#17365d,#0c5963);color:white;
+       border-radius:16px;padding:1.2rem 1.6rem}
+.hero small {color:#a7f3de;font-weight:700;letter-spacing:.13em;font-size:.75rem}
+.hero h1 {font-size:1.7rem;color:white;letter-spacing:-.03em;padding:.4rem 0;margin:0;line-height:1.22}
+.hero p {margin:0;color:#eff8ff;font-size:.95rem}
+.hero.compact {padding:.8rem 1.25rem;border-radius:12px}
+.meta {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;color:#496079;font-size:.85rem}
+.meta b {padding:.2rem .65rem;border-radius:12px;font-size:.8rem}
+[data-testid="stChatMessage"] {border-radius:14px;padding:.9rem}
+[data-testid="stCaptionContainer"] p {color:#475f76;line-height:1.4}
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {gap:.55rem}
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-top:2.6rem}
+[data-testid="stSidebar"] button p {font-size:.89rem;text-align:left}
+[data-testid="stSidebar"] button:disabled {background:#e0efff;border-color:#95bce5;color:#154878;opacity:1}
+[data-testid="stSidebar"] button:disabled p {color:#154878;font-weight:600}
+.st-key-apagar button {color:#a22822;border-color:#cc837c}
+.ambiente {border:1px solid #d6e1e9;border-radius:12px;padding:.7rem .85rem;background:white;font-size:.82rem;color:#465e75;line-height:1.6}
+.ambiente strong {display:block;font-size:.92rem}
+@media(max-width:640px){.hero{padding:1rem}.hero h1{font-size:1.35rem}}

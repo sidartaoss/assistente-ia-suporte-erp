@@ -1,0 +1,41 @@
+area;pergunta;linhas;termos
+Cadastros;Como funciona a consulta de CEP?;123;viacep
+Cadastros;Como trocar o endereço principal?;124;tornar principal
+Cadastros;Quais tipos de endereço posso adicionar?;122;fiscal|entrega
+Cadastros;GTIN e CEST são obrigatórios no cadastro de produtos?;158;opcionais
+Cadastros;Como deixar a vigência aberta na tributação?;159;vazia
+Comercial;Como criar um novo pedido?;376;cliente ativo
+Comercial;Como adicionar produto e quantidade no pedido?;377;adicionar
+Comercial;Como salvar um pedido em rascunho?;379;salvar rascunho
+Comercial;Confirmar pedido bloqueia a edição?;380;edição
+Comercial;Como gerar contas a receber pelo pedido?;447,448;confirmado|gerar financeiro
+Financeiro;Como cadastrar um novo título manual?;23,24;novo título|vencimento|fornecedor ativo para pagar
+Financeiro;Qual o limite de parcelas no lançamento manual?;24;120
+Financeiro;Como editar uma parcela do grupo manual?;26;grupo
+Financeiro;Como informar uma baixa parcial?;385;revisar baixa
+Financeiro;Como estornar uma baixa?;413,414;estornar baixa|justificativa|confirmar estorno
+Financeiro;Como consultar o histórico financeiro do título?;416;histórico
+Financeiro;Onde encontro o título reaberto após estorno?;415;todas|buscar
+Financeiro;Como preparar um boleto?;528;cpf|cnpj
+Financeiro;O que acontece ao cancelar pedido com baixa ativa?;452;desabilita|sem estorno
+Financeiro;Qual o intervalo entre parcelas ao gerar financeiro a prazo?;448;365
+Fiscal;Como consultar rejeições de NF-e?;204;local|homologacao
+Fiscal;O que significa a rejeição 203?;261;habilitado
+Fiscal;Como resolver a rejeição 204 da NF-e?;268;protocolo
+Fiscal;O que conferir na rejeição 539?;277;cnpj|chave
+Fiscal;Como validar a estrutura XSD do XML?;331;xsd
+Fiscal;Como reabrir o DANFE de demonstração?;347;reabrir
+Fiscal;Como simular rejeição na prévia?;345;simular rejeição
+Fiscal;Como consultar a NF-e na SEFAZ?;201;sefaz
+Fiscal;Quantos caracteres na justificativa de cancelamento da NF-e?;202;15|255
+Fiscal;Como gerar DANFE pelo XML autorizado?;203;pdf
+Fora;Qual a capital da França?;;
+Fora;Como configurar Spotify?;;
+Fora;Como importar folha de pagamento do eSocial?;;
+Fora;Qual a cotação do dólar agora?;;
+Fora;O que significa a rejeição 9999 da NF-e?;;
+Ambígua;Como faço isso?;;
+Ambígua;Como cancelar?;;
+Ambígua;Não funciona;;
+Ambígua;Preciso de ajuda;;
+Ambígua;Como consultar?;;
