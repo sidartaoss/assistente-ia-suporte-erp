@@ -1,22 +1,72 @@
 # Assistente de suporte ao ERP Delphi
 
-![Versão v1.1.0](https://img.shields.io/badge/vers%C3%A3o-v1.1.0-17365D)
-[![56 testes aprovados](https://img.shields.io/badge/testes-56%20aprovados-007354)](test_nuvem.py)
-[![40 casos de avaliação RAG aprovados](https://img.shields.io/badge/avalia%C3%A7%C3%A3o%20RAG-40%20casos%20aprovados-0F6674)](AVALIACAO_GROQ.md)
+[![Streamlit Community Cloud](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://assistente-ia-suporte-erp.streamlit.app/)
+[![Versão v1.1.0](https://img.shields.io/badge/vers%C3%A3o-v1.1.0-17365D)](https://github.com/sidartaoss/assistente-ia-suporte-erp/releases/tag/v1.1.0)
+[![56 testes aprovados](https://img.shields.io/badge/testes-56%20aprovados-007354)](#homologação-da-v110)
+[![40 casos de avaliação RAG aprovados](https://img.shields.io/badge/RAG-40%2F40-0F6674)](AVALIACAO_GROQ.md)
 
-**PoC 1 · v1.1.0 · Português do Brasil**
+**[Abrir a demonstração no Streamlit](https://assistente-ia-suporte-erp.streamlit.app/)**
 
-O assistente responde a dúvidas sobre cadastros, vendas, financeiro e NF-e com base no [manual do ERP Delphi v2.10.0](https://github.com/sidartaoss/erp-gestao-empresarial-delphi/blob/53de47913615f7829d8429b74a073a27a3086464/README.md). Cada orientação documental traz um link para o trecho usado. A execução padrão usa Ollama local. A demonstração na nuvem permite ativar a Groq. O assistente não acessa o banco de dados do ERP.
+Experimente perguntar “Como trocar o endereço principal?” e abra **Conferir fontes** para comparar a resposta com o [manual do ERP Delphi v2.10.0](https://github.com/sidartaoss/erp-gestao-empresarial-delphi/blob/53de47913615f7829d8429b74a073a27a3086464/README.md#L124). O assistente consulta a documentação pública de cadastros, vendas, financeiro e NF-e, sem acessar o banco de dados do ERP.
 
-![Resposta da IA local sobre a consulta de CEP no cadastro de endereços](docs/imagens/cep.png)
+Na demonstração, a IA começa desativada. Ao ligar **Usar IA da Groq**, você autoriza o envio da pergunta atual e de trechos do manual ao modelo GPT-OSS 20B nas consultas elegíveis. Evite informações pessoais ou confidenciais.
+
+[![Consulta de CEP na demonstração com resposta da Groq, referência ao manual e histórico da sessão](docs/imagens/cloud/cep.png)](https://assistente-ia-suporte-erp.streamlit.app/)
 
 ## Da pergunta à resposta
 
-O Streamlit recebe a pergunta. O ChromaDB busca trechos por similaridade com vetores do E5 multilíngue e o BM25 dá peso aos termos da consulta. O Qwen3 1.7B, executado pelo Ollama, pode sintetizar os trechos. Para procedimentos sensíveis, o assistente preserva o texto do manual.
+O Streamlit recebe a pergunta. O ChromaDB busca trechos por similaridade com vetores do E5 multilíngue e o BM25 dá peso aos termos da consulta. A síntese pode usar a Groq na nuvem ou o Qwen3 1.7B pelo Ollama local. Para procedimentos sensíveis, o assistente preserva o texto do manual.
 
-**56 testes passaram** na suíte automatizada. Na v1.0.0 local, os **40 casos da [avaliação RAG](AVALIACAO.md)** atenderam aos critérios de regressão. A avaliação inclui respostas geradas, transcrições do manual, pedidos de esclarecimento e recusas. Os mesmos casos orientaram ajustes da busca. O resultado não mede a precisão em perguntas inéditas.
+## Homologação da v1.1.0
 
-## Demonstração
+Os **56 testes automatizados** passaram. Na [avaliação RAG com a Groq](AVALIACAO_GROQ.md), 38 dos 40 casos passaram na primeira execução. Após ajustes e quatro retestes, **40/40** atenderam aos critérios de fontes, termos e tipo de resposta. Essa matriz também orientou ajustes e não mede a precisão em perguntas inéditas.
+
+Das 22 consultas enviadas à Groq na avaliação consolidada, 18 tiveram sínteses aceitas e quatro voltaram ao texto do manual. As demais incluíram oito procedimentos originais, cinco pedidos de esclarecimento e cinco recusas por falta de evidência.
+
+### Sete cenários verificados no Streamlit Community Cloud
+
+Em 23/12/2026, os sete cenários apresentaram o comportamento esperado. A média de **0,37 s** considera apenas as três respostas geradas pela Groq nesta sessão. Os tempos podem variar entre acessos.
+
+| Cenário | Resultado observado | Tempo na tela |
+|---|---|---:|
+| [Consulta de CEP](docs/imagens/cloud/cep.png) | Groq explicou a consulta ao ViaCEP | 0,43 s |
+| [Endereço principal](docs/imagens/cloud/endereco.png) | Groq indicou a ação Tornar principal | 0,33 s |
+| [Histórico financeiro](docs/imagens/cloud/historico.png) | Groq explicou os filtros e os detalhes do movimento | 0,36 s |
+| [Estorno de baixa](docs/imagens/cloud/estorno.png) | Manual preservou a justificativa e a confirmação | Não visível |
+| [Rejeição 204](docs/imagens/cloud/rejeicao-204.png) | Manual orientou a conferir a chave e o protocolo | < 0,01 s |
+| [Como cancelar?](docs/imagens/cloud/esclarecimento.png) | Assistente pediu o módulo e a ação | < 0,01 s |
+| [Capital da França](docs/imagens/cloud/sem-evidencia.png) | Assistente indicou falta de evidência no manual | < 0,01 s |
+
+<details>
+<summary>Respostas da Groq</summary>
+
+![Troca do endereço principal](docs/imagens/cloud/endereco.png)
+
+![Consulta ao histórico financeiro](docs/imagens/cloud/historico.png)
+
+</details>
+
+<details>
+<summary>Procedimentos financeiros e fiscais</summary>
+
+![Estorno em dois passos](docs/imagens/cloud/estorno.png)
+
+![Rejeição 204 de NF-e](docs/imagens/cloud/rejeicao-204.png)
+
+</details>
+
+<details>
+<summary>Perguntas ambíguas e fora do escopo</summary>
+
+![Esclarecimento sobre cancelamento](docs/imagens/cloud/esclarecimento.png)
+
+![Resposta sem evidência documental](docs/imagens/cloud/sem-evidencia.png)
+
+</details>
+
+## Demonstração local com Ollama
+
+As capturas abaixo e a [avaliação local](AVALIACAO.md) documentam a v1.0.0.
 
 <details>
 <summary>Conferir a fonte de uma resposta gerada</summary>
@@ -65,7 +115,7 @@ A primeira abertura prepara o modelo E5 no servidor. Se o download falhar, a bus
 
 A aplicação limita as tentativas a 3 por minuto e 20 em 24 horas por sessão, além de 5 por minuto e 80 em 24 horas por processo. Reiniciar o processo reinicia os contadores. Os [limites da Groq](https://console.groq.com/docs/rate-limits) também incluem tokens e podem mudar. Em caso de falha, cota esgotada ou síntese rejeitada, o assistente exibe o manual.
 
-Os testes da nuvem usam respostas HTTP simuladas e verificam as fontes das 40 consultas sem consumir a API. As capturas ilustram a versão local anterior. A [avaliação real da Groq](AVALIACAO_GROQ.md) consolidou 40 casos após quatro retestes. Das 22 perguntas elegíveis para geração, 18 tiveram síntese aceita e quatro recorreram ao manual. As demais seguiram as regras de procedimento original, esclarecimento ou ausência de evidências.
+Os testes da nuvem usam respostas HTTP simuladas e verificam as fontes das 40 consultas sem consumir a API. A [avaliação real da Groq](AVALIACAO_GROQ.md) consolidou 40 casos após quatro retestes. Das 22 perguntas elegíveis para geração, 18 tiveram síntese aceita e quatro recorreram ao manual. As demais seguiram as regras de procedimento original, esclarecimento ou ausência de evidências.
 
 ## Executar no Windows
 
