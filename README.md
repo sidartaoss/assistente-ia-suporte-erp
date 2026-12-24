@@ -1,8 +1,8 @@
 # Assistente de suporte ao ERP Delphi
 
 [![Streamlit Community Cloud](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://assistente-ia-suporte-erp.streamlit.app/)
-[![Versão v1.1.0](https://img.shields.io/badge/vers%C3%A3o-v1.1.0-17365D)](https://github.com/sidartaoss/assistente-ia-suporte-erp/releases/tag/v1.1.0)
-[![56 testes aprovados](https://img.shields.io/badge/testes-56%20aprovados-007354)](#homologação-da-v110)
+[![Versão v1.1.1](https://img.shields.io/badge/vers%C3%A3o-v1.1.1-17365D)](https://github.com/sidartaoss/assistente-ia-suporte-erp/releases/tag/v1.1.1)
+[![57 testes aprovados](https://img.shields.io/badge/testes-57%20aprovados-007354)](#testes-da-v111)
 [![40 casos de avaliação RAG aprovados](https://img.shields.io/badge/RAG-40%2F40-0F6674)](AVALIACAO_GROQ.md)
 
 **[Abrir a demonstração no Streamlit](https://assistente-ia-suporte-erp.streamlit.app/)**
@@ -12,6 +12,25 @@ Experimente perguntar “Como trocar o endereço principal?” e abra **Conferir
 Na demonstração, a IA começa desativada. Ao ligar **Usar IA da Groq**, você autoriza o envio da pergunta atual e de trechos do manual ao modelo GPT-OSS 20B nas consultas elegíveis. Evite informações pessoais ou confidenciais.
 
 [![Consulta de CEP na demonstração com resposta da Groq, referência ao manual e histórico da sessão](docs/imagens/cloud/cep.png)](https://assistente-ia-suporte-erp.streamlit.app/)
+
+## Guia da Demo do ERP Delphi v2.10.1
+
+Abra **Guia da Demo v2.10.1** na barra lateral ou inclua **Demo** na pergunta. Por exemplo, “Como consultar CEP na Demo?” explica por que o endereço precisa ser preenchido manualmente. Uma pergunta genérica sobre CEP pode retornar o procedimento do ERP completo.
+
+O guia complementa o manual-base v2.10.0 com instruções para a [edição demonstrativa v2.10.1](https://github.com/sidartaoss/erp-gestao-empresarial-delphi/releases/tag/v2.10.1). Quando identifica um tema do guia, o assistente responde diretamente pela documentação, sem enviar a pergunta à Groq.
+
+| Experimente perguntar | Orientação do guia |
+| --- | --- |
+| Como instalar o Firebird Embedded na Demo? | Extraia o pacote inteiro em uma pasta gravável. Mantenha Firebird e Data junto do executável. |
+| Como consultar CEP na Demo? | Preencha o endereço manualmente. A consulta externa está desativada. |
+| Posso preparar boleto na Demo? | A emissão está bloqueada. Use títulos fictícios para testar baixa e estorno. |
+| Como testar a SEFAZ na Demo? | Use a prévia XML para validar a estrutura XSD e simular rejeições localmente. |
+| Como gerar o DANFE na Demo? | Em Fiscal → Gerenciar NF-e, selecione o pedido 2 e abra Prévia XML → DANFE demo (PDF). O PDF não tem valor fiscal. |
+| Como abrir o assistente na Demo? | Acesse Ajuda → Assistente de suporte com IA (online). É preciso ter internet. |
+
+## Testes da v1.1.1
+
+Os **57 testes automatizados** passaram, incluindo a verificação das respostas e fontes dos seis temas do guia. A avaliação com a Groq abaixo corresponde à v1.1.0.
 
 ## Da pergunta à resposta
 
@@ -100,7 +119,7 @@ A referência abre a linha 123 do manual, onde é possível conferir os dados en
 
 ## Streamlit Community Cloud
 
-1. Selecione o repositório do assistente e a branch com a v1.1.0 no Community Cloud. Use o arquivo principal `app.py` e Python 3.12.
+1. Selecione o repositório do assistente e a branch `main` no Community Cloud. Use o arquivo principal `app.py` e Python 3.12.
 2. Em **Advanced settings → Secrets**, configure o ambiente abaixo. Para habilitar a opção de IA, substitua o exemplo por uma [chave da Groq](https://console.groq.com/keys) do plano gratuito. Para usar só o manual, omita a segunda linha. Guarde a chave apenas em [Secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management).
 3. Publique e confira o painel. Teste uma consulta de CEP com a IA desativada e depois ativada. Expanda a fonte. Confirme que uma rejeição 539 mantém o procedimento original.
 

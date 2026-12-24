@@ -16,7 +16,7 @@ from tokenizers import Tokenizer
 
 from preparar import ROOT, MODELS
 
-VERSAO = "1.1.0"
+VERSAO = "1.1.1"
 CODIGO = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 REV = "53de47913615f7829d8429b74a073a27a3086464"
 URL = f"https://github.com/sidartaoss/erp-gestao-empresarial-delphi/blob/{REV}/README.md"
