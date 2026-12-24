@@ -222,7 +222,22 @@ def normalizar_sintese(texto):
     return re.sub(r"\*\*([^*\n]+)\*\*", r"\1", texto).strip()
 
 
+GUIA_DEMO = (
+    ("CEP", {"cep", "viacep"}, "Na Demo, preencha o endereço manualmente. A consulta externa de CEP está desabilitada."),
+    ("Boleto", {"boleto", "boletos"}, "A Demo bloqueia Preparar boleto. Use títulos fictícios para testar baixa parcial, histórico e estorno."),
+    ("DANFE", {"danfe", "pdf"}, "Na Demo, abra Fiscal → Gerenciar NF-e, escolha o pedido 2 e clique em Prévia XML → DANFE demo (PDF). O arquivo fica em Data/PDF e não tem valor fiscal."),
+    ("Fiscal", {"sefaz", "xml", "fiscal", "nota", "nfe"}, "A Demo bloqueia transmissão, consulta e cancelamento na SEFAZ. Em Prévia XML, valide a estrutura XSD ou simule rejeições localmente."),
+    ("Firebird Embedded", {"firebird", "embedded", "banco", "instalar"}, "Extraia a Demo Win32 inteira em uma pasta local gravável. Mantenha Firebird e Data junto do executável. As alterações persistem em Data/ERP_DEMO.FDB. Use somente dados fictícios."),
+    ("Ajuda", {"assistente", "ajuda", "groq"}, "Use Ajuda → Assistente de suporte com IA (online). O navegador exige internet. Não informe dados pessoais ou confidenciais."),
+)
+
+
 def responder(busca, pergunta, gerar, *, cloud=False, chave="", sessao=None):
+    palavras = set(termos(pergunta))
+    if not ({"reabrir", "danfe"} <= palavras) and palavras & {"demo", "demonstracao", "demonstrativo", "demonstrativa", "embedded"}:
+        for assunto, chaves, texto in GUIA_DEMO:
+            if palavras.intersection(chaves):
+                return dict(modo="Documentação", texto=texto, docs=[(0, assunto, texto)], motivo="")
     if ambigua(pergunta):
         return dict(modo="Esclarecer", texto="Qual é o módulo e o que você deseja fazer? Informe também o documento ou a mensagem de erro, sem dados pessoais.", docs=[])
     docs = busca.consultar(pergunta)

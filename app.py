@@ -64,6 +64,9 @@ def exibir(item):
         fontes = grupos(docs)
         with st.expander(f"Conferir fontes ({len(fontes)})"):
             for grupo in fontes:
+                if grupo[0][1] == 0:
+                    st.caption(f"Guia da Demo v2.10.1 · {grupo[0][2]}")
+                    continue
                 linhas, ancora = link(grupo)
                 ids = " ".join(f"[{d[0]}]" for d in grupo) if modo in ("IA local", "Groq") else ""
                 st.markdown(f"**{ids} {grupo[0][2]}** · [{linhas} ↗]({suporte.URL}{ancora})")
@@ -98,6 +101,9 @@ with st.sidebar:
             f'Assistente v{suporte.VERSAO} · ERP v2.10.0<br>Índice {assinatura[1][:8]}</div>')
     a, b = (st, None) if cloud else st.columns(2)
     a.link_button("Manual ↗", suporte.URL, width="stretch")
+    with st.expander("Guia da Demo v2.10.1"):
+        for assunto, _, texto in suporte.GUIA_DEMO:
+            st.markdown(f"**{assunto}** — {texto}")
     if not cloud and b.button("Atualizar", help="Recriar o índice e verificar o Ollama", width="stretch"):
         carregar.clear()
         with st.spinner("Recriando índice…"):
