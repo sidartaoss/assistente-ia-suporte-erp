@@ -32,6 +32,21 @@ O guia complementa o manual-base v2.10.0 com instruções para a [edição demon
 
 Os **57 testes automatizados** passaram, incluindo a verificação das respostas e fontes dos seis temas do guia. A avaliação com a Groq abaixo corresponde à v1.1.0.
 
+### Homologação em produção
+
+No [Streamlit Community Cloud](https://assistente-ia-suporte-erp.streamlit.app/), a v1.1.1 respondeu corretamente às **6 de 6 perguntas** da tabela acima. Em cada resposta, abrimos **Conferir fontes** e verificamos que a única fonte indicada correspondia ao tema do Guia da Demo v2.10.1.
+
+| Pergunta | Fonte conferida | Resultado |
+| --- | --- | --- |
+| Como instalar o Firebird Embedded na Demo? | Firebird Embedded | Aprovada |
+| Como consultar CEP na Demo? | CEP | Aprovada |
+| Posso preparar boleto na Demo? | Boleto | Aprovada |
+| Como testar a SEFAZ na Demo? | Fiscal | Aprovada |
+| Como gerar o DANFE na Demo? | DANFE | Aprovada |
+| Como abrir o assistente na Demo? | Ajuda | Aprovada |
+
+Com a opção **Usar IA da Groq** desativada, as seis respostas apareceram como **Documentação**. O assistente exibiu **menos de 0,01 s** em cada consulta. Esse indicador mede o processamento informado pelo aplicativo e exclui o tempo de carregamento da página.
+
 ## Da pergunta à resposta
 
 O Streamlit recebe a pergunta. O ChromaDB busca trechos por similaridade com vetores do E5 multilíngue e o BM25 dá peso aos termos da consulta. A síntese pode usar a Groq na nuvem ou o Qwen3 1.7B pelo Ollama local. Para procedimentos sensíveis, o assistente preserva o texto do manual.
